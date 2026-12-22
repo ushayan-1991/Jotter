@@ -339,8 +339,9 @@ button{touch-action:manipulation}
   .scrim{padding:0;align-items:stretch;background:var(--bg);inset:var(--vvt,0px) 0 auto 0;height:var(--vvh,100%);overscroll-behavior:contain}
   .modal{width:100%;border-radius:0;border:0;margin:0;min-height:100%;display:flex;flex-direction:column;box-shadow:none;padding-top:0}
   .scrim .modal{animation:sheetUp .3s cubic-bezier(.2,.8,.2,1)}.scrim.out .modal{animation:sheetDown .2s ease-in forwards}
-  .ed-pad{display:block;height:40vh;flex:none}
-  .ed.viewing .ed-pad{height:110px}
+  .ed-pad{display:block;flex:1 0 auto;min-height:34vh}
+  .ed.viewing .ed-pad{min-height:24px}
+  .ed .ed-edited,.ed .edited{margin-bottom:6px}
   /* bottom dock: editing tools live here, above the keyboard */
   .ed-dock{position:sticky;bottom:0;z-index:4;background:var(--nb);border-top:1px solid color-mix(in srgb,var(--fg) 10%,transparent);padding-bottom:env(safe-area-inset-bottom,0px);flex:none}
   .scrim.kbblind .ed-dock{bottom:44vh;padding-bottom:0}
@@ -752,7 +753,7 @@ function buildEditor(note,{onChange,onClose,isNew,onTrash}){
     const editFab=el('button',{class:'edit-fab',type:'button','aria-label':'Edit note',title:'Edit',onclick:()=>{viewing=false;applyMode();body._focus&&body._focus()}},icon('edit'));
     dock=el('div',{class:'ed-dock'},tools,editFab);
     root.append(el('div',{class:'ed-stick'},el('div',{class:'ed-top'},ibtn('back','Back',()=>onClose&&onClose('close')),el('span',{style:'flex:1'}),moreTop,eyeB,pinB,bell,arch)),
-      el('div',{class:'ed-head'},title),media,body,chips,edited,el('div',{class:'ed-pad',onclick:()=>{!viewing&&body._focus&&body._focus()}}),dock);
+      el('div',{class:'ed-head'},title),media,body,chips,el('div',{class:'ed-pad',onclick:()=>{!viewing&&body._focus&&body._focus()}}),edited,dock);
   }else{
     root.append(el('div',{class:'ed-head'},title,pinB),media,body,chips,edited,
       el('div',{class:'ed-foot'},fmtWrap,el('div',{class:'ed-bar'},fmtT,bell,pal,img,brush,lab,arch,more,el('span',{class:'grow'}),el('button',{class:'txt',type:'button',text:'Close',onclick:()=>onClose&&onClose('close')}))));
@@ -1320,6 +1321,9 @@ body,button,input,textarea{font-family:var(--font);-webkit-font-smoothing:antial
 .f-row svg.i{color:var(--accent)}.f-row span{flex:1}.f-row em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}.f-row svg.fch{width:16px;height:16px;color:var(--muted)}
 .f-row:active{background:var(--hover)}
 @media (max-width:700px){.f-head,.f-sub{margin-left:16px;margin-right:16px}.f-head{margin-top:10px}}
+/* new note: nothing of the list behind shows through */
+.scrim.solid{background:var(--bg)!important}
+.scrim.solid:not(.out) .modal{animation:none!important;opacity:1}
 /* checklist notes section */
 .memo{outline:none;min-height:46px;margin:10px 0 0;padding:12px 0 8px;border-top:.5px solid var(--sep);line-height:1.5;overflow-wrap:anywhere;word-break:break-word;caret-color:var(--fg)}
 .memo:empty::before{content:attr(data-ph);color:var(--muted)}
@@ -1327,6 +1331,11 @@ body,button,input,textarea{font-family:var(--font);-webkit-font-smoothing:antial
 /* formatted checklist items */
 .cli .t{outline:none;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;caret-color:var(--fg)}
 .cli .t mark{background:#fdd663;color:#202124;border-radius:3px;padding:0 2px}
+/* phone editor: the background grows with the note, so the list behind never shows through; "Edited" sits at the very bottom */
+@media (max-width:700px){
+  .scrim{align-items:flex-start}
+  .ed.viewing .ed-edited{flex:none;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:center;height:calc(78px + env(safe-area-inset-bottom,0px));margin:0 0 calc(-78px - env(safe-area-inset-bottom,0px));padding:0 16px calc(12px + env(safe-area-inset-bottom,0px))}
+}
 </style>
 <script>
 /* iOS skin motion layer: no data, storage or handler is touched */
@@ -1354,6 +1363,7 @@ body,button,input,textarea{font-family:var(--font);-webkit-font-smoothing:antial
     const b={transform:'none',transformOrigin:'0 0',clipPath:'inset(0 0 0 0 round 0px)',opacity:1};return out?[b,a]:[a,b]};
   new MutationObserver(ms=>{for(const m of ms){
     for(const n of m.addedNodes){if(!(n.classList&&n.classList.contains('scrim')))continue;const modal=n.querySelector('.modal');
+      if(!(origin&&origin.isConnected)&&n.querySelector('.ed')&&matchMedia('(max-width:700px)').matches)n.classList.add('solid');
       if(modal&&origin&&origin.isConnected&&!RM.matches){const k=frame(modal,origin,false);if(k){n._card=origin;try{modal.style.animation='none';modal.animate(k,{duration:HERO.ms,easing:HERO.ease,fill:'backwards'})}catch(err){modal.style.animation=''};try{n.animate([{background:'rgba(0,0,0,0)'},{background:'rgba(0,0,0,.28)'}],{duration:260,easing:'ease-out',fill:'backwards'})}catch(err){}}}}
     if(m.type==='attributes'&&m.target.classList.contains('out')&&m.target._card&&!RM.matches){const n=m.target,modal=n.querySelector('.modal'),card=n._card;
       if(modal&&card.isConnected){const k=frame(modal,card,true);if(k){try{modal.style.opacity=1;modal.animate(k,{duration:250,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'})}catch(err){}}}}
@@ -1382,6 +1392,8 @@ body,button,input,textarea{font-family:var(--font);-webkit-font-smoothing:antial
   function sync(){try{const d=D();if(d>cur){while(cur<d)history.pushState({jt:++cur},'')}else if(d<cur){const n=cur-d;ign+=n;cur=d;history.go(-n)}}catch(e){}}
   addEventListener('popstate',()=>{if(ign>0){ign--;return}if(cur>0)cur--;if(D()>cur)closeTop();sync()});
   setInterval(sync,150);
+  try{const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+    if(A&&A.addListener)A.addListener('backButton',()=>{if(D()>0){closeTop();setTimeout(sync,0)}else if(A.exitApp)A.exitApp()})}catch(e){}
 })();
 </script>
 
