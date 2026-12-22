@@ -22,7 +22,7 @@ jobs:
       - name: Create Android project
         run: |
           npm init -y
-          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6
           npx cap init Jotter com.jotter.app --web-dir=www
           npx cap add android
           npx cap sync android
