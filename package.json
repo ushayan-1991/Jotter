@@ -1,7 +1,7 @@
 {
   "name": "jotter",
   "productName": "Jotter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Jotter notes app",
   "author": "Your Name",
   "main": "main.js",
@@ -12,7 +12,11 @@
   "build": {
     "appId": "com.jotter.app",
     "files": ["main.js", "index.html"],
-    "win": { "target": "portable" },
-    "portable": { "artifactName": "Jotter.exe" }
+    "win": { "target": "nsis" },
+    "nsis": {
+      "artifactName": "Jotter-Setup.exe",
+      "createStartMenuShortcut": true,
+      "createDesktopShortcut": true
+    }
   }
 }
